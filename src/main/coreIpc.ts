@@ -27,6 +27,7 @@ import { S } from './strings'
 import { isMac, type QWindow, POLICY, BROWSER_SESSION_PERMISSIONS, opts, userData, documentsDir, desktopDir, C, R, Y, isQuitting, defaultMenu, RESOURCE_PREFIX, approvedHosts, pendingHostApprovals, browserSessions, saveConfig, setContextMenuClaimedBy, setIsQuitting, tempConfigDirs } from './coreState'
 import { menuHooks, vaultIdOfWindow, openPathNative, openUrl, menuFor, refreshAppMenu, openVaultWindow, openStarter } from './coreWindows'
 import { sendAction, openFileInVault, openVaultPath } from './coreVaultOpen'
+import { externalConfig, createVaultConfig, setCreateVaultConfig, globalConfigDir, removeGlobalVaultState } from './vaultConfig'
 
 /** Remove orphaned `Partitions/vault-<id>` session folders. */
 export async function pruneOrphanPartitions(): Promise<void> {
@@ -150,6 +151,15 @@ export function registerIpc(): void {
     }
     return !!C.cli
   })
+  // Settings > Files and links > Create .quartz folder in vaults (applies when a vault window opens).
+  sync('create-vault-config', (_e, v) => {
+    if (v === true || v === false) {
+      setCreateVaultConfig(v)
+      saveConfig()
+    }
+    return createVaultConfig()
+  })
+  sync('global-config-dir', () => globalConfigDir())
   sync('frame', (_e, v) => {
     if (typeof v === 'string') {
       C.frame = v
@@ -193,8 +203,10 @@ export function registerIpc(): void {
   sync('vault', e => {
     const id = vaultIdOfWindow(BrowserWindow.fromWebContents(e.sender))
     if (!id) return {}
-    const configPath = tempConfigDirs.get(id)
-    return configPath ? { id, path: resolve(R[id].path), configPath } : { id, path: resolve(R[id].path) }
+    const loc = externalConfig.get(id)
+    return loc
+      ? { id, path: resolve(R[id].path), configPath: loc.configPath, statePath: loc.statePath }
+      : { id, path: resolve(R[id].path) }
   })
   sync('vault-list', () => {
     if (tempConfigDirs.size === 0) return R
@@ -210,6 +222,7 @@ export function registerIpc(): void {
           delete R[id]
           saveConfig()
           removeJson(userData, id)
+          removeGlobalVaultState(id)
           removePartition(id)
           return true
         }

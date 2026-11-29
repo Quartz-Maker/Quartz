@@ -13,8 +13,10 @@ import { getStoredSpellcheckLanguages, storeSpellcheckLanguages } from './settin
 
 export interface AppOptions extends MetadataCacheOptions {
   configDir?: string
-  /** Temp vault: absolute folder that holds the config dir instead of `<vault>/<configDir>`. */
+  /** Config kept outside the vault: absolute folder that holds the config dir instead of `<vault>/<configDir>`. */
   configPath?: string
+  /** With `configPath`: absolute folder for this vault's own files (PER_VAULT_CONFIG_FILES). */
+  statePath?: string
 }
 
 /** Stable per-vault id (16 hex chars), derived from the vault path. */
@@ -90,7 +92,9 @@ function safeGet(key: string): string | null {
 
 /** Create the App for a vault folder (absolute path). */
 export function createApp(basePath: string, options: AppOptions = {}): App {
-  const redirect = options.configPath ? { dir: options.configDir ?? DEFAULT_CONFIG_DIR, target: options.configPath } : null
+  const redirect = options.configPath
+    ? { dir: options.configDir ?? DEFAULT_CONFIG_DIR, target: options.configPath, stateTarget: options.statePath ?? options.configPath }
+    : null
   return new App(new FileSystemAdapter(basePath, resourcePrefix(), redirect), vaultIdForPath(basePath), options)
 }
 

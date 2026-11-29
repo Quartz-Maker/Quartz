@@ -7,6 +7,14 @@
 import { fs as nodeFs, path as nodePath, nodeRequire, electron } from '../node'
 import { debounce } from './debounce'
 import { basename, dirname, isHiddenPath, normalizePath, normalizeSlashes, isMac, isWindows } from './path'
+import { PER_VAULT_CONFIG_FILES } from './config'
+
+/** Where a config dir kept outside the vault really lives (see FileSystemAdapter.configRedirect). */
+export interface ConfigRedirect {
+  dir: string
+  target: string
+  stateTarget?: string
+}
 
 export interface Stat {
   type: 'file' | 'folder'
@@ -47,16 +55,19 @@ export class FileSystemAdapter {
   fsPromises = nodeFs().promises
   path = nodePath()
 
-  /** Temp vault: vault paths under `dir` live in `target`, outside the vault folder. */
-  configRedirect: { dir: string; target: string } | null = null
+  /**
+   * Config kept outside the vault: vault paths under `dir` live in `target`, outside the vault folder,
+   * except PER_VAULT_CONFIG_FILES, which live in `stateTarget`.
+   */
+  configRedirect: ConfigRedirect | null = null
 
-  constructor(basePath: string, resourcePathPrefix = 'quartz-asset://q', configRedirect: { dir: string; target: string } | null = null) {
+  constructor(basePath: string, resourcePathPrefix = 'quartz-asset://q', configRedirect: ConfigRedirect | null = null) {
     this.basePath = basePath
     this.resourcePathPrefix = resourcePathPrefix
     this.configRedirect = configRedirect
     this.insensitive = isMac || isWindows
     try {
-      // A temp vault must not write anything into the folder, not even the case-sensitivity probe.
+      // Config kept outside the vault: write nothing into the folder, not even the case-sensitivity probe.
       if (!configRedirect) this.testInsensitive()
     } catch (e) {
       console.error(e)
@@ -110,7 +121,12 @@ export class FileSystemAdapter {
     const r = this.configRedirect
     if (r) {
       const p = realPath.replace(/^\/+/, '')
-      if (p === r.dir || p.startsWith(r.dir + '/')) return this.path.join(r.target, p.slice(r.dir.length))
+      if (p === r.dir) return r.target
+      if (p.startsWith(r.dir + '/')) {
+        const rel = p.slice(r.dir.length + 1)
+        const first = rel.split('/')[0]
+        return this.path.join(PER_VAULT_CONFIG_FILES.has(first) ? (r.stateTarget ?? r.target) : r.target, rel)
+      }
     }
     return this.path.join(this.basePath, realPath)
   }
@@ -175,7 +191,12 @@ export class FileSystemAdapter {
   }
   /** Watch a hidden folder (the config dir) recursively on Linux. */
   async watchHiddenRecursive(p: string): Promise<void> {
-    if (recursiveWatch) return
+    if (recursiveWatch) {
+      // The recursive vault watcher covers `<vault>/<configDir>`; a config dir kept outside the vault
+      // (global config) needs its own, so settings changed by another vault window are picked up.
+      if (this.configRedirect && p === this.configRedirect.dir) await this.startWatchPath(p)
+      return
+    }
     try {
       const names = await this.fsPromises.readdir(this.getFullRealPath(p))
       await this.startWatchPath(p)

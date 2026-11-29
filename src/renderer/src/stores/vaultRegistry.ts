@@ -28,7 +28,7 @@ interface VaultRegistryState {
   moveVault: (id: string, to: string) => string | false
   getVaultList: () => Array<{ id: string; path: string; name: string; ts: number; open?: boolean }>
   /** The vault of this window (`vault` IPC); `{}` in the starter window. */
-  currentVault: () => { id?: string; path?: string; configPath?: string }
+  currentVault: () => { id?: string; path?: string; configPath?: string; statePath?: string }
 }
 
 const ipc = () => electron().ipcRenderer

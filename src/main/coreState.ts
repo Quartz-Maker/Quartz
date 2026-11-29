@@ -67,7 +67,7 @@ export const browserSessions: Record<string, { session: Electron.Session; adbloc
 export let pendingOpenUrl: string | null = null
 export let pendingOpenFile: string | null = null
 
-/** Temp vault id → its config dir outside the vault (tempVaults.ts). Never saved to quartz.json. */
+/** Temp vault id → its per-vault dir outside the vault (tempVaults.ts). Never saved to quartz.json. */
 export const tempConfigDirs = new Map<string, string>()
 
 export const saveConfig = (): void => {

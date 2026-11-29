@@ -1528,10 +1528,20 @@ input.metadata-property-key-input:not(.qz-x):not(.qz-x) {
 .bases-search-row .document-search-count { flex-shrink: 0; }
 /* Base search field (generic; the generated rules only had context-specific versions). */
 .search-input-container { position: relative; border-radius: var(--search-input-radius); }
+/* PDF view: the container fills the view so the viewer iframe (height: 100%) is not stuck at the
+   default 150px iframe height. */
+.workspace-leaf-content[data-type="pdf"] .view-content { overflow: hidden; }
+.pdf-container { width: 100%; height: 100%; }
+.pdf-container > iframe { display: block; }
+
+/* Keep the text clear of the search icon (::before). The generic input rule further down resets the
+   padding of every input[type=search] with higher specificity, so this needs the extra :not()s. */
+.search-input-container input:not(.qz-x):not(.qz-x):not(.qz-x) {
+  padding-inline-start: calc(var(--size-4-2) + var(--search-icon-size) + var(--size-4-2));
+}
 .search-input-container input {
   display: block;
   width: 100%;
-  padding-inline-start: calc(var(--search-icon-size) * 2 - 2px);
   border-radius: var(--search-input-radius);
 }
 .search-input-container input:placeholder-shown ~ .search-input-clear-button { display: none; }

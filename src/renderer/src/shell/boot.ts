@@ -67,8 +67,8 @@ function syncBodyClasses(app: App): void {
   b.toggleClass('theme-light', theme === 'light')
 }
 
-export async function bootVaultWindow(vaultPath: string, configPath?: string): Promise<App> {
-  const app: any = createApp(vaultPath, configPath ? { configPath } : {})
+export async function bootVaultWindow(vaultPath: string, configPath?: string, statePath?: string): Promise<App> {
+  const app: any = createApp(vaultPath, configPath ? { configPath, statePath } : {})
   setCurrentApp(app)
   // startup stage timings for Settings > General > "Check now" (Startup time report)
   const timings = (app.startupTimings = { start: performance.now(), stages: {} as Record<string, number>, total: 0 })

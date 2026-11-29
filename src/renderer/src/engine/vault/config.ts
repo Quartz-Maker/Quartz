@@ -3,6 +3,21 @@
 /** Name of the config folder. Same file formats as a `.obsidian` folder, for vault compatibility. */
 export const DEFAULT_CONFIG_DIR = '.quartz'
 
+/**
+ * Top-level config entries that belong to one vault (they hold vault paths). When a vault uses the
+ * global config folder, these live in its own per-vault folder instead of the shared one. Keep in
+ * sync with PER_VAULT_CONFIG_FILES in src/main/vaultConfig.ts.
+ */
+export const PER_VAULT_CONFIG_FILES: ReadonlySet<string> = new Set([
+  'workspace.json',
+  'workspace-mobile.json',
+  'workspaces.json',
+  'bookmarks.json',
+  'starred.json',
+  'types.json',
+  'graph.json'
+])
+
 export const APPEARANCE_KEYS: readonly string[] = [
   'accentColor', 'theme', 'cssTheme', 'enabledCssSnippets', 'showViewHeader', 'showRibbon', 'nativeMenus',
   'translucency', 'textFontFamily', 'interfaceFontFamily', 'monospaceFontFamily', 'baseFontSize',

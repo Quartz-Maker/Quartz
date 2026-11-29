@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Files and links tab (id `file`).
 import { t } from '../i18n'
-import { BuiltinTab, REPO_URL, descWithLink } from '../util'
+import { BuiltinTab, REPO_URL, descWithLink, sendSync } from '../util'
+import { electron } from '../../node'
 import { Modal, Setting } from '../../ui'
 import { renderFileCombobox } from '../../plugins/settingTab'
 import { validateConfigDir } from '../../vault/config'
@@ -199,6 +200,26 @@ export class FileTab extends BuiltinTab {
           }))
         }
       ]
+    })
+    advanced.push({
+      name: 'Create .quartz folder in vaults',
+      desc: createFragment(f => {
+        f.appendText('When on, vaults keep their settings in a .quartz folder inside the vault, created if it is missing. ')
+        f.appendText('When off, a vault without a .quartz folder uses the global settings folder instead, so nothing is added to the vault. ')
+        f.appendText('Vaults that already have a .quartz folder always use it. Applies the next time a vault is opened.')
+      }),
+      render: (s: any) => {
+        s.addExtraButton((b: any) =>
+          b
+            .setIcon('lucide-folder-open')
+            .setTooltip('Open global settings folder')
+            .onClick(() => {
+              const dir = sendSync('global-config-dir')
+              if (dir) void (electron() as any).shell.openPath(dir)
+            })
+        )
+        s.addToggle((tg: any) => tg.setValue(sendSync('create-vault-config') !== false).onChange((v: boolean) => sendSync('create-vault-config', v)))
+      }
     })
     advanced.push({
       name: t('setting.about.optionConfigLocation'),

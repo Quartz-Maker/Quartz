@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile, mkdir, stat, rename, unlink, rm } from 'f
 import { join, relative, basename, dirname, extname, sep } from 'path'
 import { existsSync, watch, FSWatcher } from 'fs'
 import { getRegistry, vaultPathOfSender, openVaultPath } from './core'
-import { redirectTempConfigPath } from './tempVaults'
+import { redirectConfigPath } from './vaultConfig'
 
 // One watcher per renderer (each vault window watches its own vault).
 interface WatchState { watcher: FSWatcher; pending: Map<string, ReturnType<typeof setTimeout>> }
@@ -42,8 +42,8 @@ export function setupIPC(): void {
 
   ipcMain.handle('vault:readDir', async (_event, dirPath: string) => {
     try {
-      // Paths are reported as asked; a temp vault's `.quartz/…` is read from its real config dir.
-      const entries = await readdir(redirectTempConfigPath(dirPath), { withFileTypes: true })
+      // Paths are reported as asked; an externally configured vault's `.quartz/…` is read from its real location.
+      const entries = await readdir(redirectConfigPath(dirPath), { withFileTypes: true })
       return entries.map(entry => ({
         name: entry.name,
         isDirectory: entry.isDirectory(),
@@ -55,7 +55,7 @@ export function setupIPC(): void {
   })
 
   ipcMain.handle('vault:readFile', async (_event, filePath: string) => {
-    filePath = redirectTempConfigPath(filePath)
+    filePath = redirectConfigPath(filePath)
     try {
       return await readFile(filePath, 'utf-8')
     } catch {
@@ -64,7 +64,7 @@ export function setupIPC(): void {
   })
 
   ipcMain.handle('vault:writeFile', async (_event, filePath: string, content: string) => {
-    filePath = redirectTempConfigPath(filePath)
+    filePath = redirectConfigPath(filePath)
     try {
       const dir = dirname(filePath)
       if (!existsSync(dir)) {
@@ -78,7 +78,7 @@ export function setupIPC(): void {
   })
 
   ipcMain.handle('vault:createFile', async (_event, filePath: string, content: string = '') => {
-    filePath = redirectTempConfigPath(filePath)
+    filePath = redirectConfigPath(filePath)
     try {
       const dir = dirname(filePath)
       if (!existsSync(dir)) {
@@ -92,7 +92,7 @@ export function setupIPC(): void {
   })
 
   ipcMain.handle('vault:createDir', async (_event, dirPath: string) => {
-    dirPath = redirectTempConfigPath(dirPath)
+    dirPath = redirectConfigPath(dirPath)
     try {
       await mkdir(dirPath, { recursive: true })
       return true
@@ -102,7 +102,7 @@ export function setupIPC(): void {
   })
 
   ipcMain.handle('vault:deleteFile', async (_event, filePath: string) => {
-    filePath = redirectTempConfigPath(filePath)
+    filePath = redirectConfigPath(filePath)
     try {
       await unlink(filePath)
       return true
@@ -112,7 +112,7 @@ export function setupIPC(): void {
   })
 
   ipcMain.handle('vault:deleteDir', async (_event, dirPath: string) => {
-    dirPath = redirectTempConfigPath(dirPath)
+    dirPath = redirectConfigPath(dirPath)
     try {
       await rm(dirPath, { recursive: true, force: true })
       return true
@@ -122,8 +122,8 @@ export function setupIPC(): void {
   })
 
   ipcMain.handle('vault:renameFile', async (_event, oldPath: string, newPath: string) => {
-    oldPath = redirectTempConfigPath(oldPath)
-    newPath = redirectTempConfigPath(newPath)
+    oldPath = redirectConfigPath(oldPath)
+    newPath = redirectConfigPath(newPath)
     try {
       await rename(oldPath, newPath)
       return true
@@ -133,7 +133,7 @@ export function setupIPC(): void {
   })
 
   ipcMain.handle('vault:stat', async (_event, filePath: string) => {
-    filePath = redirectTempConfigPath(filePath)
+    filePath = redirectConfigPath(filePath)
     try {
       const s = await stat(filePath)
       return {
@@ -157,7 +157,7 @@ export function setupIPC(): void {
   })
 
   ipcMain.handle('vault:moveToTrash', async (_event, filePath: string) => {
-    filePath = redirectTempConfigPath(filePath)
+    filePath = redirectConfigPath(filePath)
     try {
       await shell.trashItem(filePath)
       return true

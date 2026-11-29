@@ -22,6 +22,7 @@ import { updateMenuItem } from './menu'
 import { S } from './strings'
 import { isMac, isWin, type QWindow, type QWebContents, POLICY, opts, userData, C, customIconPath, R, Y, parentOf, isQuitting, starterWin, contextMenuClaimedBy, frameNative, titleBarStyle, defaultMenu, lastAppMenu, pageUrl, saveConfig, remoteMain, setContextMenuClaimedBy, setLastAppMenu, setStarterWin } from './coreState'
 import { isTempVault, closeTempVault } from './tempVaults'
+import { resolveConfigLocation, releaseConfigLocation } from './vaultConfig'
 
 export function setVaultOpen(id: string, open: boolean): void {
   const v = R[id]
@@ -437,6 +438,7 @@ export function openVaultWindow(id: string, focus = true): QWindow {
     }
     return existing
   }
+  resolveConfigLocation(id)
   const state = readJson<WindowState>(userData, id)
   const win: QWindow = new BrowserWindow({
     // width/height (default 800×600) come from windowBounds() below.
@@ -506,6 +508,7 @@ export function openVaultWindow(id: string, focus = true): QWindow {
   })
   win.on('closed', () => {
     delete Y[id]
+    releaseConfigLocation(id)
     // The last vault window closed without a starter keeps its `open` flag, so it is
     // reopened on next launch.
     if (isTempVault(id)) closeTempVault(id)

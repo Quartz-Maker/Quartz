@@ -16,7 +16,7 @@ installFrame()
 // the imperative shell straight into <body>; the starter window shows the vault picker.
 const current = useVaultRegistryStore.getState().currentVault()
 if (current.path) {
-  void import('./shell/boot').then(m => m.bootVaultWindow(current.path!, current.configPath)).catch(e => {
+  void import('./shell/boot').then(m => m.bootVaultWindow(current.path!, current.configPath, current.statePath)).catch(e => {
     console.error('Failed to load vault', e)
     document.body.createDiv({ cls: 'quartz-boot-error', text: 'Failed to load vault: ' + String(e?.message ?? e) })
   })
